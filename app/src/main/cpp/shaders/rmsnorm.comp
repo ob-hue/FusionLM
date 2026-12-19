@@ -1,0 +1,23 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer InBuf { float v[]; } ib;
+layout(set = 0, binding = 1) buffer WBuf { float v[]; } wb;
+layout(set = 0, binding = 2) buffer OutBuf { float v[]; } ob;
+layout(push_constant) uniform PC { int n; float eps; int pad0; int pad1; } pc;
+shared float red[128];
+void main() {
+    uint tid = gl_LocalInvocationID.x;
+    float s = 0.0;
+    for (int i = int(tid); i < pc.n; i += 128) {
+        float x = ib.v[i];
+        s += x * x;
+    }
+    red[tid] = s;
+    barrier();
+    for (uint st = 64; st > 0; st >>= 1) {
+        if (tid < st) red[tid] += red[tid + st];
+        barrier();
+    }
+    float scale = inversesqrt(red[0] / float(pc.n) + pc.eps);
+    for (int i = int(tid); i < pc.n; i += 128) ob.v[i] = ib.v[i] * scale * wb.v[i];
+}

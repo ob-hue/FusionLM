@@ -1,0 +1,10 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer ABuf { float v[]; } ab;
+layout(set = 0, binding = 1) buffer BBuf { float v[]; } bb;
+layout(set = 0, binding = 2) buffer OBuf { float v[]; } ob;
+layout(push_constant) uniform PC { int n; int pad0; int pad1; int pad2; } pc;
+void main() {
+    int i = int(gl_GlobalInvocationID.x);
+    if (i < pc.n) ob.v[i] = ab.v[i] + bb.v[i];
+}

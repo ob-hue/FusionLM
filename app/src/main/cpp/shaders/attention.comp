@@ -1,0 +1,51 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer QBuf { float v[]; } qb;
+layout(set = 0, binding = 1) buffer KCache { float v[]; } kc;
+layout(set = 0, binding = 2) buffer VCache { float v[]; } vc;
+layout(set = 0, binding = 3) buffer OBuf { float v[]; } ob;
+layout(push_constant) uniform PC { int nHeads; int nKvHeads; int headDim; int pos; int ctxLen; float scale; int pad0; int pad1; } pc;
+shared float scores[4096];
+shared float red[128];
+void main() {
+    int h = int(gl_WorkGroupID.x);
+    if (h >= pc.nHeads) return;
+    int tid = int(gl_LocalInvocationID.x);
+    int group = pc.nHeads / pc.nKvHeads;
+    int kh = h / group;
+    int qbase = h * pc.headDim;
+    int kvbase = kh * pc.ctxLen * pc.headDim;
+    float lmax = -1e30;
+    for (int t = tid; t <= pc.pos; t += 128) {
+        float dot = 0.0;
+        for (int d = 0; d < pc.headDim; ++d) dot += qb.v[qbase + d] * kc.v[kvbase + t * pc.headDim + d];
+        float sc = dot * pc.scale;
+        scores[t] = sc;
+        if (sc > lmax) lmax = sc;
+    }
+    red[tid] = lmax;
+    barrier();
+    for (uint st = 64; st > 0; st >>= 1) {
+        if (tid < int(st)) red[tid] = max(red[tid], red[tid + int(st)]);
+        barrier();
+    }
+    float mx = red[0];
+    float lsum = 0.0;
+    for (int t = tid; t <= pc.pos; t += 128) {
+        float e = exp(scores[t] - mx);
+        scores[t] = e;
+        lsum += e;
+    }
+    red[tid] = lsum;
+    barrier();
+    for (uint st = 64; st > 0; st >>= 1) {
+        if (tid < int(st)) red[tid] += red[tid + int(st)];
+        barrier();
+    }
+    float inv = 1.0 / red[0];
+    for (int d = tid; d < pc.headDim; d += 128) {
+        float acc = 0.0;
+        for (int t = 0; t <= pc.pos; ++t) acc += scores[t] * inv * vc.v[kvbase + t * pc.headDim + d];
+        ob.v[qbase + d] = acc;
+    }
+}

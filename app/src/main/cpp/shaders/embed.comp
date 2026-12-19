@@ -1,0 +1,40 @@
+#version 450
+// Dequantizing token embedding lookup: copies one quantized row into xCur.
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer WBuf { uint w[]; } wb;
+layout(set = 0, binding = 1) buffer XBuf { float x[]; } xb;
+layout(push_constant) uniform PC { int token; int k; int wtype; int pad; } pc;
+
+uint getByte(uint off) {
+    return (wb.w[off >> 2] >> ((off & 3u) * 8u)) & 0xFFu;
+}
+float getHalf(uint off) {
+    uint lo = getByte(off);
+    uint hi = getByte(off + 1u);
+    return unpackHalf2x16(lo | (hi << 8)).x;
+}
+void main() {
+    int j = int(gl_GlobalInvocationID.x);
+    if (j >= pc.k) return;
+    int idx = pc.token * pc.k + j;
+    float v;
+    if (pc.wtype == 1) {
+        int b = idx >> 5;
+        int r = idx & 31;
+        uint bo = uint(b) * 18u;
+        float d = getHalf(bo);
+        uint qb = getByte(bo + 2u + uint(r & 15));
+        int q = (r < 16) ? int(qb & 15u) : int(qb >> 4);
+        v = d * float(q - 8);
+    } else {
+        int b = idx >> 5;
+        int r = idx & 31;
+        uint bo = uint(b) * 34u;
+        float d = getHalf(bo);
+        uint qb = getByte(bo + 2u + uint(r));
+        int q = int(qb);
+        if (q >= 128) q -= 256;
+        v = d * float(q);
+    }
+    xb.x[j] = v;
+}

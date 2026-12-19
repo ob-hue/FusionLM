@@ -1,0 +1,37 @@
+#version 450
+// Rotary position embedding. Pair layout and per-dimension inverse frequencies
+// come from the loaded GGUF (split-half for Qwen/SmolLM2, adjacent pairs for
+// Llama/Llama-3.2, with optional Llama3 frequency scaling).
+layout(local_size_x = 64) in;
+layout(set = 0, binding = 0) buffer QIn { float v[]; } qi;
+layout(set = 0, binding = 1) buffer KIn { float v[]; } ki;
+layout(set = 0, binding = 2) buffer QOut { float v[]; } qo;
+layout(set = 0, binding = 3) buffer KOut { float v[]; } ko;
+layout(set = 0, binding = 4) buffer FreqBuf { float v[]; } rf;
+layout(push_constant) uniform PC { int pos; int nHeads; int nKvHeads; int headDim; float theta; int doQ; int doK; int ropeLayout; } pc;
+
+void main() {
+    int i = int(gl_GlobalInvocationID.x);
+    int h = int(gl_WorkGroupID.y);
+    int halfDim = pc.headDim / 2;
+    if (i >= halfDim) return;
+    float invFreq = rf.v[i];
+    float ang = float(pc.pos) * invFreq;
+    float cs = cos(ang), sn = sin(ang);
+    int withinA = pc.ropeLayout != 0 ? 2 * i : i;
+    int withinB = pc.ropeLayout != 0 ? 2 * i + 1 : i + halfDim;
+    if (h < pc.nHeads && pc.doQ != 0) {
+        int a = h * pc.headDim + withinA;
+        int b = h * pc.headDim + withinB;
+        float x0 = qi.v[a], x1 = qi.v[b];
+        qo.v[a] = x0 * cs - x1 * sn;
+        qo.v[b] = x1 * cs + x0 * sn;
+    }
+    if (h < pc.nKvHeads && pc.doK != 0) {
+        int a = h * pc.headDim + withinA;
+        int b = h * pc.headDim + withinB;
+        float x0 = ki.v[a], x1 = ki.v[b];
+        ko.v[a] = x0 * cs - x1 * sn;
+        ko.v[b] = x1 * cs + x0 * sn;
+    }
+}

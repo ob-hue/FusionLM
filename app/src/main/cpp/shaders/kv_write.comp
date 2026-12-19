@@ -1,0 +1,17 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(set = 0, binding = 0) buffer KBuf { float v[]; } kb;
+layout(set = 0, binding = 1) buffer VBuf { float v[]; } vb;
+layout(set = 0, binding = 2) buffer KCache { float v[]; } kc;
+layout(set = 0, binding = 3) buffer VCache { float v[]; } vc;
+layout(push_constant) uniform PC { int pos; int nKvHeads; int headDim; int ctxLen; } pc;
+void main() {
+    int idx = int(gl_GlobalInvocationID.x);
+    int total = pc.nKvHeads * pc.headDim;
+    if (idx >= total) return;
+    int h = idx / pc.headDim;
+    int d = idx - h * pc.headDim;
+    int dst = (h * pc.ctxLen + pc.pos) * pc.headDim + d;
+    kc.v[dst] = kb.v[idx];
+    vc.v[dst] = vb.v[idx];
+}

@@ -1,0 +1,17 @@
+.gradle/
+.gradle-home/
+.android/
+.android-user/
+.kotlin/
+build/
+**/build/
+build-native/
+local.properties
+*.iml
+.idea/
+test_models/
+*.gguf
+*.part
+*.exe
+dist/HybridCore-*.apk
+dist/FusionLM-v2.0.0.apk

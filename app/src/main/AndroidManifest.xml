@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.HybridCore"
+        android:usesCleartextTraffic="false"
+        android:extractNativeLibs="true">
+        <!-- Android 12+：使用厂商 NPU 运行库必须在 manifest 声明，否则 dlopen 失败。 -->
+        <uses-native-library android:name="libneuronusdk_adapter.mtk.so" android:required="false" />
+        <uses-native-library android:name="libneuronusdk_adapter.10.mtk.so" android:required="false" />
+        <uses-native-library android:name="libneuronusdk_adapter.9.mtk.so" android:required="false" />
+        <uses-native-library android:name="libneuronservice_adapter.mtk.so" android:required="false" />
+        <uses-native-library android:name="libneuron_sys_util.mtk.so" android:required="false" />
+        <uses-native-library android:name="libneuron_runtime_mtk.so" android:required="false" />
+        <uses-native-library android:name="libneuronusdk_adapter.mtk.so.5" android:required="false" />
+        <uses-native-library android:name="libneuronusdk_adapter.7.mtk.so" android:required="false" />
+        <uses-native-library android:name="libneuronusdk_adapter.6.mtk.so" android:required="false" />
+        <uses-native-library android:name="libneuronusdk_adapter.5.mtk.so" android:required="false" />
+        <uses-native-library android:name="libneuronusdk_adapter.so" android:required="false" />
+        <uses-native-library android:name="libneuron_adapter_mgvi.so" android:required="false" />
+        <uses-native-library android:name="libneuron_adapter.so" android:required="false" />
+        <uses-native-library android:name="libneuron_runtime.so" android:required="false" />
+        <uses-native-library android:name="libneuron_runtime.7.so" android:required="false" />
+        <uses-native-library android:name="libneuron_runtime.8.so" android:required="false" />
+        <uses-native-library android:name="libneuron_runtime.9.so" android:required="false" />
+        <uses-native-library android:name="libneuron_runtime.10.so" android:required="false" />
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.HybridCore">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
